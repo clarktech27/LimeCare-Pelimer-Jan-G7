@@ -148,6 +148,7 @@ SESSION_COOKIE_HTTPONLY = True
 # Lock a username/IP combination after 5 failed logins for 15 minutes.
 LOGIN_MAX_FAILURES = 5
 LOGIN_LOCKOUT_SECONDS = 15 * 60
+TEST_RUNNER = 'config.test_runner.SupabaseSafeRunner'
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'accounts:home'
 LOGOUT_REDIRECT_URL = 'accounts:login'
