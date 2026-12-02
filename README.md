@@ -4,6 +4,7 @@ Django (templates) + PostgreSQL/Supabase clinic management system.
 
 - **Project Development 1 (standard features):** registration, login/logout, role-based dashboards, profile view and edit.
 - **Project Development 2 (core feature):** appointment scheduling, built as a full vertical slice (models and migrations, forms, views, URL routes and templates). It builds on patient registration (`/patients/`).
+- **Project Development 3 (hardening):** custom 400/403/404/500 error pages, cancel confirmation page (/appointments/<id>/cancel/), transactional row-locked status updates, email-or-username login with 5-attempt lockout and 30-minute idle timeout, and 66 automated tests.
 
 ## Core Feature: Appointment Scheduling (F-06)
 
@@ -65,11 +66,17 @@ Log in at `/admin/` with the superuser account, then:
 3. **Doctor profiles:** for each Doctor, add a **Doctor profile** with specialization and a unique license number.
 4. **Patients:** log in as Admin, Nurse or Registration Staff and register patients at `/patients/new/`.
 5. **Book:** log in as Admin or Registration Staff and book at `/appointments/new/`.
-
 ## Tests
-`python manage.py test clinic` (32 tests). It needs `DATABASE_URL` pointing to a PostgreSQL server where the user can create a test database.
+Run the full automated test suite (66 tests across `accounts` and `clinic`):
+```bash
+python manage.py test
+```
 
-On Supabase, the run may end with a "test_postgres is being accessed by other users" error after all tests pass. That only affects the cleanup step.
+Run tests for a single app if needed:
+- `python manage.py test clinic` (47 tests: patients, appointment scheduling, and hardening)
+- `python manage.py test accounts` (19 tests: registration, login security, roles, and profiles)
+
+It needs `DATABASE_URL` in `.env` pointing to a PostgreSQL server where the user can create a test database. On Supabase, `limecare.test_runner.SupabaseSafeRunner` automatically closes leftover pooler sessions on the test database before teardown.
 
 ## Branching
-`main` (stable) ← `develop` (integration) ← `feature/<name>` branches. Feature branches are merged into `develop` through pull requests; `develop` is merged into `main` when an increment is done.
+`main` (stable) ← `develop` (integration) ← work branches (`feature/<name>`, `fix/<issue>`, `hardening/<area>`, `test/<area>`). Work branches are merged into `develop` through pull requests; `develop` is merged into `main` when an increment is done.
