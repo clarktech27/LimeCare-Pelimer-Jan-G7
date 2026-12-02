@@ -65,9 +65,16 @@ def patient_create(request):
         if form.is_valid():
             patient = form.save(commit=False)
             patient.registered_by = request.user
-            patient.save()
-            messages.success(request, f'{patient.full_name} was registered as {patient.patient_number}.')
-            return redirect('clinic:patient_detail', pk=patient.pk)
+            try:
+                with transaction.atomic():
+                    patient.save()
+            except IntegrityError:
+                # Two people registered the same patient (or took the same number) at the same moment.
+                form.add_error(None, 'This patient could not be saved because a matching record was just created. '
+                                     'Check the patient list and try again.')
+            else:
+                messages.success(request, f'{patient.full_name} was registered as {patient.patient_number}.')
+                return redirect('clinic:patient_detail', pk=patient.pk)
         messages.error(request, 'Please correct the errors below.')
     return render(request, 'clinic/patient_form.html', {'form': form, 'title': 'Register Patient'})
 
@@ -78,9 +85,14 @@ def patient_edit(request, pk):
     form = PatientForm(request.POST or None, instance=patient)
     if request.method == 'POST':
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Patient record updated successfully.')
-            return redirect('clinic:patient_detail', pk=patient.pk)
+            try:
+                with transaction.atomic():
+                    form.save()
+            except IntegrityError:
+                form.add_error(None, 'Another patient with the same name and birth date already exists.')
+            else:
+                messages.success(request, 'Patient record updated successfully.')
+                return redirect('clinic:patient_detail', pk=patient.pk)
         messages.error(request, 'Please correct the errors below.')
     return render(request, 'clinic/patient_form.html', {
         'form': form, 'title': f'Edit {patient.patient_number}', 'patient': patient,
@@ -215,17 +227,40 @@ def appointment_edit(request, pk):
     })
 
 
+def _change_status(request, pk, new_status):
+    """Change the status inside a transaction with the row locked, so two clicks at once cannot both win."""
+    with transaction.atomic():
+        appointment = get_object_or_404(
+            _visible_appointments(request.user).select_for_update(of=('self',)), pk=pk,
+        )
+        if not _can_modify_appointment(request.user, appointment):
+            raise PermissionDenied
+        try:
+            appointment.change_status(new_status)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, f'Appointment marked as {appointment.status}.')
+    return appointment
+
+
 @require_POST
 @role_required(*BOOKING_ROLES)
 def appointment_status(request, pk):
+    appointment = _change_status(request, pk, STATUS_ACTIONS.get(request.POST.get('action')))
+    return redirect('clinic:appointment_detail', pk=appointment.pk)
+
+
+@role_required(*BOOKING_ROLES)
+def appointment_cancel(request, pk):
+    """Cancelling is the delete action: GET shows a confirmation page, POST does the cancel."""
+    if request.method == 'POST':
+        appointment = _change_status(request, pk, Appointment.CANCELLED)
+        return redirect('clinic:appointment_detail', pk=appointment.pk)
     appointment = get_object_or_404(_visible_appointments(request.user), pk=pk)
     if not _can_modify_appointment(request.user, appointment):
         raise PermissionDenied
-    new_status = STATUS_ACTIONS.get(request.POST.get('action'))
-    try:
-        appointment.change_status(new_status)
-    except ValidationError as error:
-        messages.error(request, error.messages[0])
-    else:
-        messages.success(request, f'Appointment marked as {appointment.status}.')
-    return redirect('clinic:appointment_detail', pk=appointment.pk)
+    if appointment.status != Appointment.SCHEDULED:
+        messages.error(request, f'Only Scheduled appointments can be cancelled. This one is {appointment.status}.')
+        return redirect('clinic:appointment_detail', pk=appointment.pk)
+    return render(request, 'clinic/appointment_cancel.html', {'appointment': appointment})
