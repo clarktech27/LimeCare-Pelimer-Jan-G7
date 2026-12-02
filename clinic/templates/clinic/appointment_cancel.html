@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Cancel Appointment{% endblock %}{% block heading %}Cancel Appointment{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:640px">
+ <h3>Are you sure you want to cancel this appointment?</h3>
+ <dl class="dl">
+  <dt>Patient</dt><dd>{{ appointment.patient.full_name }} ({{ appointment.patient.patient_number }})</dd>
+  <dt>Doctor</dt><dd>Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}</dd>
+  <dt>Date and time</dt><dd>{{ appointment.scheduled_at|date:"F d, Y g:i A" }}</dd>
+ </dl>
+ <p>The record is kept with status Cancelled and cannot be changed back to Scheduled.</p>
+ <form method="post" action="{% url 'clinic:appointment_cancel' appointment.pk %}">{% csrf_token %}
+  <button class="btn-link btn-danger" type="submit">Yes, cancel appointment</button>
+  <a class="btn-link btn-grey" href="{% url 'clinic:appointment_detail' appointment.pk %}">No, go back</a>
+ </form>
+</div>
+{% endblock %}

@@ -15,4 +15,5 @@ urlpatterns = [
     path('appointments/<int:pk>/', views.appointment_detail, name='appointment_detail'),
     path('appointments/<int:pk>/reschedule/', views.appointment_edit, name='appointment_edit'),
     path('appointments/<int:pk>/status/', views.appointment_status, name='appointment_status'),
+    path('appointments/<int:pk>/cancel/', views.appointment_cancel, name='appointment_cancel'),
 ]
