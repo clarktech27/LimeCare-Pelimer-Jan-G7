@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -82,9 +83,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # PostgreSQL / Supabase only (no SQLite). Set DATABASE_URL in .env.
 DATABASES = {
-    'default': dj_database_url.config(env='DATABASE_URL', conn_max_age=600, ssl_require=os.environ.get('DB_SSL', 'True').lower() == 'true')
+    # ISS-01: persistent connections kept the test database "in use" at the end of a test run,
+    # so connections are closed after each request when running `manage.py test`.
+    'default': dj_database_url.config(
+        env='DATABASE_URL',
+        conn_max_age=0 if 'test' in sys.argv else 600,
+        ssl_require=os.environ.get('DB_SSL', 'True').lower() == 'true',
+    )
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -129,7 +135,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# ISS-02: create the folder so WhiteNoise has no "No directory at: staticfiles/" warning.
+STATIC_ROOT.mkdir(exist_ok=True)
+# Serve CSS/images even with DEBUG=False (so the custom error pages are styled) without collectstatic.
+WHITENOISE_USE_FINDERS = True
 
+# ISS-03: sign in with username OR email; end the session after 30 minutes of inactivity.
+AUTHENTICATION_BACKENDS = ['accounts.backends.EmailOrUsernameBackend']
+SESSION_COOKIE_AGE = 30 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+# Lock a username/IP combination after 5 failed logins for 15 minutes.
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+TEST_RUNNER = 'config.test_runner.SupabaseSafeRunner'
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'accounts:home'
 LOGOUT_REDIRECT_URL = 'accounts:login'

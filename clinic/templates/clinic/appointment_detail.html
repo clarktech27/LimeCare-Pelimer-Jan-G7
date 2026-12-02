@@ -14,11 +14,11 @@
   <a class="btn-link btn-grey" href="{% url 'clinic:appointment_list' %}">Back to list</a>
   {% if can_act %}
   <a class="btn-link" href="{% url 'clinic:appointment_edit' appointment.pk %}">Reschedule</a>
-  <form method="post" action="{% url 'clinic:appointment_status' appointment.pk %}">{% csrf_token %}
+   <form method="post" action="{% url 'clinic:appointment_status' appointment.pk %}">{% csrf_token %}
    <button class="btn-link" name="action" value="complete" type="submit">Mark Completed</button>
    <button class="btn-link btn-grey" name="action" value="no_show" type="submit">Mark No-show</button>
-   <button class="btn-link btn-danger" name="action" value="cancel" type="submit" onclick="return confirm('Cancel this appointment?')">Cancel Appointment</button>
   </form>
+  <a class="btn-link btn-danger" href="{% url 'clinic:appointment_cancel' appointment.pk %}">Cancel Appointment</a>
   {% endif %}
  </div>
 </div>

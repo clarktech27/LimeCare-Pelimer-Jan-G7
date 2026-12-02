@@ -1,0 +1,10 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LimeCare - {% block title %}Error{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body><div class="auth-wrap"><div class="auth-card" style="text-align:center">
+<div class="logo"><img src="{% static 'img/logogif.gif' %}" alt="LimeCare"></div>
+<h2>{% block code %}{% endblock %}</h2>
+<p class="subtitle">{% block message %}{% endblock %}</p>
+<p><a class="btn-main" style="display:inline-block;text-decoration:none" href="/">Back to LimeCare</a></p>
+</div></div></body></html>
